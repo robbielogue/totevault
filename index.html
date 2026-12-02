@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ToteVault — DIY QR &amp; Photo Storage</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        background: #fff;
+        padding: 0;
+        margin: 0;
+      }
+      .no-print { display: none !important; }
+    }
+    .label-card-shadow {
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    * { -webkit-tap-highlight-color: transparent; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-24">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 no-print">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight tracking-tight">ToteVault</h1>
+          <p class="text-[11px] text-slate-500 leading-tight">DIY QR &amp; Photo Storage</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="ble-connect-btn" onclick="toggleBleConnection()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">
+          <span id="ble-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="ble-status-label">Connect D30</span>
+        </button>
+        <button onclick="openNewToteModal()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm transition">
+          <span>+ Tote</span>
+        </button>
+        <button onclick="openBackupModal()" title="Backup &amp; Restore" class="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-3xl mx-auto px-4 flex border-t border-slate-100 text-xs font-semibold">
+      <button id="tab-totes" onclick="switchTab('totes')" class="flex-1 py-2.5 text-center border-b-2 border-blue-600 text-blue-600 transition">
+        My Totes
+      </button>
+      <button id="tab-scan" onclick="switchTab('scan')" class="flex-1 py-2.5 text-center border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+        Scan QR
+      </button>
+      <button id="tab-print" onclick="switchTab('print')" class="flex-1 py-2.5 text-center border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+        Print Labels
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-4">
+    <!-- VIEW 1: MY TOTES -->
+    <section id="view-totes" class="space-y-4">
+      <div class="relative">
+        <input id="search-input" type="text" oninput="renderTotes()" placeholder="Search totes, codes (D9AEP), locations, or items..." class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+        </svg>
+      </div>
+      <div id="location-filters" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
+      <div id="totes-list" class="space-y-3"></div>
+    </section>
+
+    <!-- VIEW 2: SCAN QR -->
+    <section id="view-scan" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 label-card-shadow">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Scan Tote QR Label</h2>
+            <p class="text-xs text-slate-500">Hold label 5–8 inches from camera to open its contents.</p>
+          </div>
+          <button id="toggle-scanner-btn" onclick="toggleScanner()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition">
+            Start Camera
+          </button>
+        </div>
+        <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[240px] flex items-center justify-center text-slate-400 text-xs">
+          Camera scanner is off. Tap "Start Camera" or use quick-open below.
+        </div>
+        <p id="scan-status" class="text-xs text-slate-500"></p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5 label-card-shadow">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Quick Open Tote (Test Without Camera)</h3>
+        <div id="quick-jump-list" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: PRINT LABELS -->
+    <section id="view-print" class="hidden space-y-4">
+      <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-4 space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-bold">Phomemo D30 Direct</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-200 border border-blue-400/30">12×40mm (0.47"×1.57")</span>
+            </div>
+            <p class="text-xs text-slate-300 mt-1">
+              In Bluefy, connect directly over Bluetooth Low Energy or save a crisp PNG for Print Master.
+            </p>
+          </div>
+          <button onclick="toggleBleConnection()" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition">
+            Pair D30
+          </button>
+        </div>
+        <div id="d30-print-log" class="text-[11px] text-emerald-300 font-mono hidden"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 label-card-shadow no-print">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Label Sheet / Roll Size</label>
+            <select id="label-size-select" onchange="renderPrintSheet()" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs bg-white">
+              <option value="d30_12x40">Phomemo D30 — 12mm × 40mm (0.47" × 1.57")</option>
+              <option value="avery_5163">Avery 5163 — 2" × 4" Shipping Label</option>
+              <option value="thermal_225x125">Thermal Roll — 2.25" × 1.25"</option>
+              <option value="square_3x3">Square Bin Label — 3" × 3"</option>
+            </select>
+          </div>
+          <div class="flex items-end gap-2">
+            <button onclick="selectAllPrintTotes(true)" class="flex-1 py-2 px-3 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50">
+              Select All
+            </button>
+            <button onclick="selectAllPrintTotes(false)" class="flex-1 py-2 px-3 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50">
+              Clear
+            </button>
+            <button onclick="window.print()" class="flex-1 py-2 px-3 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">
+              Print Sheet
+            </button>
+          </div>
+        </div>
+        <div id="print-tote-checkboxes" class="flex flex-wrap gap-2 pt-1"></div>
+      </div>
+
+      <div id="print-area" class="bg-white rounded-2xl border border-slate-200 p-4 label-card-shadow">
+        <div id="print-labels-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+  </main>
+  <!-- TOTE DETAIL MODAL / DRAWER -->
+  <div id="tote-modal" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-2xl rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="modal-tote-code" class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-mono text-xs font-bold"></span>
+            <span id="modal-tote-location" class="text-xs text-slate-500"></span>
+          </div>
+          <h2 id="modal-tote-name" class="text-base font-bold text-slate-900 mt-0.5"></h2>
+        </div>
+        <button onclick="closeToteModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 flex-1">
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div id="modal-qr-box" class="bg-white p-1.5 rounded-lg border border-slate-200 shrink-0"></div>
+            <div>
+              <p class="text-xs font-semibold text-slate-800" id="modal-tote-size"></p>
+              <p class="text-[11px] text-slate-500">12×40mm D30 label ready</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="print-d30-btn" onclick="printActiveToteToD30()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition">
+              <span>Print to D30</span>
+            </button>
+            <button onclick="downloadActiveTotePng()" class="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+              <span>Save PNG</span>
+            </button>
+            <button onclick="deleteActiveTote()" class="p-2 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 transition" title="Delete Tote">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+          <p id="modal-print-status" class="w-full text-[11px] font-mono text-blue-700 hidden"></p>
+        </div>
+
+        <div class="border border-slate-200 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600" id="modal-items-count">Items Inside (0)</h3>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span>Add Item / Snap Photo</span>
+              <input id="item-photo-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected(event)" />
+            </label>
+          </div>
+          <div class="flex gap-2">
+            <input id="new-item-name" type="text" placeholder="Item name or note (optional)" class="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button onclick="addTextOnlyItem()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              + Note
+            </button>
+          </div>
+          <p id="photo-preview-note" class="text-[11px] text-slate-500 hidden"></p>
+        </div>
+
+        <div id="modal-items-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PNG EXPORT PREVIEW MODAL -->
+  <div id="png-export-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">12×40mm Label Image</h3>
+        <button onclick="closePngExportModal()" class="text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+      <div class="bg-slate-100 rounded-xl p-4 flex items-center justify-center border border-slate-200">
+        <img id="png-export-preview-img" alt="Label PNG" class="max-w-full border border-slate-300 bg-white shadow-sm" style="image-rendering: pixelated;" />
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Tap <strong>Share / Save Image</strong> below—or press and hold the label image above and choose <strong>Save to Photos</strong> for Print Master.
+      </p>
+      <div class="flex gap-2">
+        <button id="png-share-btn" onclick="shareExportedPng()" class="flex-1 py-2 px-3 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">
+          Share / Save Image
+        </button>
+        <button onclick="closePngExportModal()" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEW TOTE MODAL -->
+  <div id="new-tote-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-4 shadow-xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">Create New Tote</h2>
+        <button onclick="closeNewToteModal()" class="text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+        <div class="flex items-center gap-3">
+          <div id="new-tote-qr-preview" class="bg-white p-1.5 rounded-lg border border-slate-200 shrink-0"></div>
+          <div class="min-w-0 flex-1">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Tote QR ID</p>
+            <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+              <input id="new-tote-code" type="text" oninput="refreshNewToteQrPreview()" class="w-32 rounded-lg border border-slate-200 bg-white px-2.5 py-1 uppercase font-mono text-sm font-bold" />
+              <button type="button" onclick="regenerateNewToteCode()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                ↻ New
+              </button>
+              <button type="button" id="modal-scan-sticker-btn" onclick="toggleModalStickerScanner()" class="px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 text-xs font-semibold text-blue-700 hover:bg-blue-100">
+                Scan Sticker
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Auto-generated by default, or tap <strong>Scan Sticker</strong> to claim an existing QR label.</p>
+          </div>
+        </div>
+        <div id="modal-sticker-scanner-wrap" class="hidden space-y-1.5 pt-1 border-t border-slate-200">
+          <div id="modal-qr-reader" class="w-full rounded-lg overflow-hidden bg-slate-900 min-h-[180px] flex items-center justify-center text-slate-400 text-xs">
+            Starting camera...
+          </div>
+          <p id="modal-scan-status" class="text-[11px] text-slate-500"></p>
+        </div>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Tote Name / Contents</label>
+          <input id="new-tote-name" type="text" placeholder="e.g., Camp Stove &amp; Propane" class="w-full rounded-lg border border-slate-200 px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Location</label>
+            <input id="new-tote-location" type="text" placeholder="e.g., Shed 1" class="w-full rounded-lg border border-slate-200 px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Container Size</label>
+            <input id="new-tote-size" type="text" placeholder="e.g., 27 Gallon Tote" class="w-full rounded-lg border border-slate-200 px-3 py-2" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeNewToteModal()" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold">Cancel</button>
+        <button onclick="createTote()" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">Save Tote</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BACKUP / RESTORE MODAL -->
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">Backup &amp; Restore</h2>
+        <button onclick="closeBackupModal()" class="text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Export your totes, item notes, and compressed photos as a JSON backup file so you never lose your catalog.
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="exportBackupJson()" class="flex-1 py-2 px-3 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">
+          Export JSON Backup
+        </button>
+        <label class="flex-1 py-2 px-3 rounded-lg border border-slate-200 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+          Import JSON
+          <input type="file" accept="application/json,.json" class="hidden" onchange="importBackupJson(event)" />
+        </label>
+      </div>
+
+      <!-- Manual Copy/Paste Fallback for Bluefy -->
+      <div id="backup-text-wrap" class="hidden space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold text-slate-600">Backup JSON (Manual Copy)</span>
+          <button type="button" onclick="copyBackupJsonText()" class="px-2.5 py-1 rounded bg-slate-900 text-white text-[11px] font-semibold hover:bg-slate-700">
+            Copy JSON
+          </button>
+        </div>
+        <textarea id="backup-json-textarea" readonly rows="4" class="w-full rounded-lg border border-slate-200 bg-slate-50 p-2 font-mono text-[10px] text-slate-700 focus:outline-none"></textarea>
+        <p id="backup-export-status" class="text-[11px] text-emerald-700 font-medium"></p>
+      </div>
+
+      <div class="border-t border-slate-100 pt-3 flex justify-between items-center">
+        <button onclick="resetDemoData()" class="text-xs text-red-600 hover:underline">Reset to Sample Totes</button>
+        <button onclick="closeBackupModal()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'totevault_v1_data';
+    const DEFAULT_TOTES = [
+      {
+        id: 'tote-d9aep',
+        code: 'D9AEP',
+        name: 'Cold Weather & Camo',
+        location: 'Shed 1',
+        size: '27 Gallon Tote',
+        items: [
+          { id: 'i1', title: 'Insulated Bibs', photo: null, addedAt: '2026-10-12' },
+          { id: 'i2', title: 'Wool Base Layers', photo: null, addedAt: '2026-10-12' },
+          { id: 'i3', title: 'Gloves & Beanies', photo: null, addedAt: '2026-10-12' }
+        ]
+      },
+      {
+        id: 'tote-86kbu',
+        code: '86KBU',
+        name: 'Camping Gear',
+        location: 'Shed 1',
+        size: '27 Gallon Tote',
+        items: [
+          { id: 'i4', title: 'Headlamps & Batteries', photo: null, addedAt: '2026-09-20' }
+        ]
+      },
+      { id: 'tote-8wvye', code: '8WVYE', name: 'Hunting Main', location: 'Shed 1', size: '27 Gallon Tote', items: [] },
+      { id: 'tote-dpeyy', code: 'DPEYY', name: 'Tents', location: 'Shed 1', size: '27 Gallon Tote', items: [] },
+      { id: 'tote-box01', code: 'BOX01', name: 'Garden Planters & Irrigation', location: 'Garage North Wall', size: '18 Gallon Bin', items: [] }
+    ];
+
+    let state = {
+      totes: [],
+      selectedLocation: 'All',
+      activeToteId: null,
+      selectedPrintIds: [],
+      html5QrCode: null,
+      scannerRunning: false,
+      modalQrCode: null,
+      modalScannerRunning: false,
+      bleDevice: null,
+      bleCharacteristic: null,
+      exportedPngDataUrl: null,
+      exportedPngFilename: 'label.png'
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.totes) && parsed.totes.length) {
+            state.totes = parsed.totes;
+            state.selectedPrintIds = state.totes.map(t => t.id);
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Failed reading storage:', e);
+      }
+      state.totes = JSON.parse(JSON.stringify(DEFAULT_TOTES));
+      state.selectedPrintIds = state.totes.map(t => t.id);
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ totes: state.totes }));
+      } catch (e) {
+        alert('Storage full! Try removing a few large photos or exporting a JSON backup.');
+      }
+    }
+    function switchTab(tabName) {
+      ['totes', 'scan', 'print'].forEach(name => {
+        document.getElementById(`view-${name}`).classList.toggle('hidden', name !== tabName);
+        const btn = document.getElementById(`tab-${name}`);
+        if (name === tabName) {
+          btn.classList.add('border-blue-600', 'text-blue-600');
+          btn.classList.remove('border-transparent', 'text-slate-500');
+        } else {
+          btn.classList.remove('border-blue-600', 'text-blue-600');
+          btn.classList.add('border-transparent', 'text-slate-500');
+        }
+      });
+      if (tabName !== 'scan' && state.scannerRunning) {
+        stopScanner();
+      }
+      if (tabName === 'scan') {
+        renderQuickJump();
+      }
+      if (tabName === 'print') {
+        renderPrintCheckboxes();
+        renderPrintSheet();
+      }
+    }
+
+    function renderTotes() {
+      const query = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      const locations = ['All', ...new Set(state.totes.map(t => t.location).filter(Boolean))];
+      const filtersEl = document.getElementById('location-filters');
+      filtersEl.innerHTML = locations.map(loc => {
+        const active = state.selectedLocation === loc;
+        return `<button onclick="setLocationFilter('${loc.replace(/'/g, "\\'")}')" class="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+          active ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+        }">${loc}</button>`;
+      }).join('');
+
+      const filtered = state.totes.filter(tote => {
+        const matchesLoc = state.selectedLocation === 'All' || tote.location === state.selectedLocation;
+        if (!matchesLoc) return false;
+        if (!query) return true;
+        const inTote = [tote.code, tote.name, tote.location, tote.size]
+          .filter(Boolean).join(' ').toLowerCase().includes(query);
+        const inItems = (tote.items || []).some(item => (item.title || '').toLowerCase().includes(query));
+        return inTote || inItems;
+      });
+
+      const listEl = document.getElementById('totes-list');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+          No totes match your filter. Tap <strong>+ Tote</strong> to add one.
+        </div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(tote => {
+        const itemCount = (tote.items || []).length;
+        const matchingItems = query
+          ? (tote.items || []).filter(i => (i.title || '').toLowerCase().includes(query))
+          : [];
+        const badgesHtml = matchingItems.length
+          ? `<div class="flex flex-wrap gap-1 mt-2">
+              ${matchingItems.map(i => `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-medium">Match: ${escapeHtml(i.title)}</span>`).join('')}
+            </div>`
+          : '';
+
+        return `<div onclick="openToteModal('${tote.id}')" class="bg-white rounded-2xl border border-slate-200 p-4 label-card-shadow hover:border-blue-300 cursor-pointer transition flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-xs font-bold">${escapeHtml(tote.code)}</span>
+              <span class="text-xs font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">${escapeHtml(tote.location || 'Unassigned')}</span>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 mt-1.5 truncate">${escapeHtml(tote.name)}</h3>
+            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(tote.size || 'Container')} • ${itemCount} ${itemCount === 1 ? 'item' : 'items'}</p>
+            ${badgesHtml}
+          </div>
+          <div id="list-qr-${tote.id}" class="bg-white p-1 rounded border border-slate-100 shrink-0"></div>
+        </div>`;
+      }).join('');
+
+      filtered.forEach(tote => {
+        const el = document.getElementById(`list-qr-${tote.id}`);
+        if (el && typeof QRCode !== 'undefined') {
+          new QRCode(el, { text: tote.code, width: 56, height: 56, correctLevel: QRCode.CorrectLevel.L });
+        }
+      });
+    }
+
+    function setLocationFilter(loc) {
+      state.selectedLocation = loc;
+      renderTotes();
+    }
+
+    function openToteModal(toteId) {
+      const tote = state.totes.find(t => t.id === toteId);
+      if (!tote) return;
+      state.activeToteId = toteId;
+      document.getElementById('modal-tote-code').textContent = tote.code;
+      document.getElementById('modal-tote-location').textContent = tote.location || '';
+      document.getElementById('modal-tote-name').textContent = tote.name;
+      document.getElementById('modal-tote-size').textContent = tote.size || 'Storage Container';
+      document.getElementById('new-item-name').value = '';
+      document.getElementById('photo-preview-note').classList.add('hidden');
+      const statusEl = document.getElementById('modal-print-status');
+      if (statusEl) statusEl.classList.add('hidden');
+
+      const qrBox = document.getElementById('modal-qr-box');
+      qrBox.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(qrBox, { text: tote.code, width: 68, height: 68, correctLevel: QRCode.CorrectLevel.L });
+      }
+      renderModalItems(tote);
+      document.getElementById('tote-modal').classList.remove('hidden');
+    }
+
+    function closeToteModal() {
+      state.activeToteId = null;
+      document.getElementById('tote-modal').classList.add('hidden');
+    }
+
+    function renderModalItems(tote) {
+      const items = tote.items || [];
+      document.getElementById('modal-items-count').textContent = `Items Inside (${items.length})`;
+      const grid = document.getElementById('modal-items-grid');
+      if (!items.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-6 text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
+          No items logged yet. Tap <strong>Add Item / Snap Photo</strong> to start cataloging.
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = items.map((item, idx) => `
+        <div class="border border-slate-200 rounded-xl overflow-hidden bg-white flex flex-col">
+          ${item.photo
+            ? `<div class="relative">
+                <img src="${item.photo}" alt="${escapeHtml(item.title)}" class="w-full h-28 object-cover bg-slate-100" />
+                <button type="button" onclick="removeItemPhoto(${idx})" class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[10px] font-medium hover:bg-slate-900">
+                  Remove Photo
+                </button>
+              </div>`
+            : `<div class="w-full h-24 bg-slate-100 flex items-center justify-center text-[11px] text-slate-400">No Photo</div>`
+          }
+          <div class="p-2 flex items-start justify-between gap-1 flex-1">
+            <span class="text-xs font-medium text-slate-800 break-words">${escapeHtml(item.title || 'Item')}</span>
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button type="button" onclick="editItemTitle(${idx})" title="Rename" class="text-slate-400 hover:text-blue-600 text-xs px-1">✎</button>
+              <button type="button" onclick="deleteItem(${idx})" title="Delete Item" class="text-slate-400 hover:text-red-600 text-xs px-1">✕</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function editItemTitle(index) {
+      const tote = state.totes.find(t => t.id === state.activeToteId);
+      if (!tote || !tote.items || !tote.items[index]) return;
+      const current = tote.items[index].title || '';
+      const updated = prompt('Edit item name or note:', current);
+      if (updated === null) return;
+      const trimmed = updated.trim();
+      if (!trimmed) return;
+      tote.items[index].title = trimmed;
+      saveState();
+      renderModalItems(tote);
+      renderTotes();
+    }
+
+    function removeItemPhoto(index) {
+      const tote = state.totes.find(t => t.id === state.activeToteId);
+      if (!tote || !tote.items || !tote.items[index]) return;
+      const label = tote.items[index].title || 'this item';
+      if (!confirm(`Remove the photo from "${label}"? The item note will stay.`)) return;
+      tote.items[index].photo = null;
+      saveState();
+      renderModalItems(tote);
+    }
+
+    function addTextOnlyItem() {
+      const tote = state.totes.find(t => t.id === state.activeToteId);
+      if (!tote) return;
+      const titleInput = document.getElementById('new-item-name');
+      const title = (titleInput.value || '').trim();
+      if (!title) {
+        titleInput.focus();
+        return;
+      }
+      tote.items = tote.items || [];
+      tote.items.unshift({
+        id: 'item-' + Date.now(),
+        title,
+        photo: null,
+        addedAt: new Date().toISOString().slice(0, 10)
+      });
+      titleInput.value = '';
+      saveState();
+      renderModalItems(tote);
+      renderTotes();
+    }
+
+    function handlePhotoSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !state.activeToteId) return;
+      const tote = state.totes.find(t => t.id === state.activeToteId);
+      if (!tote) return;
+
+      const noteEl = document.getElementById('photo-preview-note');
+      noteEl.textContent = 'Compressing photo...';
+      noteEl.classList.remove('hidden');
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const maxDim = 720;
+          let w = img.width;
+          let h = img.height;
+          if (w > h && w > maxDim) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else if (h >= w && h > maxDim) {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          const customTitle = (document.getElementById('new-item-name').value || '').trim();
+
+          tote.items = tote.items || [];
+          tote.items.unshift({
+            id: 'item-' + Date.now(),
+            title: customTitle || `Photo Item #${tote.items.length + 1}`,
+            photo: dataUrl,
+            addedAt: new Date().toISOString().slice(0, 10)
+          });
+          document.getElementById('new-item-name').value = '';
+          event.target.value = '';
+          noteEl.textContent = 'Photo added to tote!';
+          saveState();
+          renderModalItems(tote);
+          renderTotes();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function deleteItem(index) {
+      const tote = state.totes.find(t => t.id === state.activeToteId);
+      if (!tote || !tote.items || !tote.items[index]) return;
+      const itemName = tote.items[index].title || 'this item';
+      if (!confirm(`Delete "${itemName}" from ${tote.code}?`)) return;
+      tote.items.splice(index, 1);
+      saveState();
+      renderModalItems(tote);
+      renderTotes();
+    }
+
+    function deleteActiveTote() {
+      const tote = state.totes.find(t => t.id === state.activeToteId);
+      if (!tote) return;
+      if (!confirm(`Delete tote ${tote.code} (${tote.name})?`)) return;
+      state.totes = state.totes.filter(t => t.id !== tote.id);
+      state.selectedPrintIds = state.selectedPrintIds.filter(id => id !== tote.id);
+      saveState();
+      closeToteModal();
+      renderTotes();
+    }
+
+    function generateUniqueToteCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const existingCodes = new Set(state.totes.map(t => (t.code || '').toUpperCase()));
+      let code = '';
+      do {
+        code = '';
+        for (let i = 0; i < 5; i++) {
+          code += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+      } while (existingCodes.has(code));
+      return code;
+    }
+
+    function refreshNewToteQrPreview() {
+      const preview = document.getElementById('new-tote-qr-preview');
+      const code = (document.getElementById('new-tote-code').value || '').trim().toUpperCase();
+      preview.innerHTML = '';
+      if (code && typeof QRCode !== 'undefined') {
+        new QRCode(preview, { text: code, width: 64, height: 64, correctLevel: QRCode.CorrectLevel.L });
+      }
+    }
+
+    function regenerateNewToteCode() {
+      document.getElementById('new-tote-code').value = generateUniqueToteCode();
+      refreshNewToteQrPreview();
+      document.getElementById('modal-scan-status').textContent = '';
+    }
+
+    function openNewToteModal() {
+      document.getElementById('new-tote-code').value = generateUniqueToteCode();
+      document.getElementById('new-tote-name').value = '';
+      document.getElementById('new-tote-location').value = 'Shed 1';
+      document.getElementById('new-tote-size').value = '27 Gallon Tote';
+      document.getElementById('modal-sticker-scanner-wrap').classList.add('hidden');
+      document.getElementById('modal-scan-status').textContent = '';
+      document.getElementById('new-tote-modal').classList.remove('hidden');
+      refreshNewToteQrPreview();
+      setTimeout(() => document.getElementById('new-tote-name').focus(), 50);
+    }
+
+    async function closeNewToteModal() {
+      await stopModalStickerScanner();
+      document.getElementById('new-tote-modal').classList.add('hidden');
+    }
+
+    function normalizeScannedCode(rawText) {
+      const trimmed = String(rawText || '').trim();
+      try {
+        if (/^https?:\/\//i.test(trimmed)) {
+          const url = new URL(trimmed);
+          const paramCode = url.searchParams.get('code') || url.searchParams.get('id') || url.searchParams.get('tote');
+          if (paramCode) return paramCode.trim().toUpperCase();
+          const parts = url.pathname.split('/').filter(Boolean);
+          if (parts.length) return decodeURIComponent(parts[parts.length - 1]).trim().toUpperCase();
+        }
+      } catch (e) {}
+      return trimmed.replace(/^TOTEVAULT:/i, '').trim().toUpperCase();
+    }
+
+    async function toggleModalStickerScanner() {
+      if (state.modalScannerRunning) {
+        await stopModalStickerScanner();
+      } else {
+        await startModalStickerScanner();
+      }
+    }
+
+    async function startModalStickerScanner() {
+      const wrapEl = document.getElementById('modal-sticker-scanner-wrap');
+      const statusEl = document.getElementById('modal-scan-status');
+      const btnEl = document.getElementById('modal-scan-sticker-btn');
+      wrapEl.classList.remove('hidden');
+
+      if (typeof Html5Qrcode === 'undefined') {
+        statusEl.textContent = 'QR scanner library unavailable offline. You can type or paste the code directly.';
+        return;
+      }
+
+      try {
+        state.modalQrCode = new Html5Qrcode('modal-qr-reader', { useBarCodeDetectorIfSupported: true, verbose: false });
+        await state.modalQrCode.start(
+          { facingMode: 'environment' },
+          { fps: 15, videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } },
+          async (decodedText) => {
+            const cleaned = normalizeScannedCode(decodedText);
+            await stopModalStickerScanner();
+            const existing = state.totes.find(t => t.code.toUpperCase() === cleaned);
+            if (existing) {
+              statusEl.textContent = `Code "${cleaned}" is already used by "${existing.name}".`;
+              if (confirm(`"${cleaned}" is already assigned to "${existing.name}". Open that tote instead?`)) {
+                await closeNewToteModal();
+                openToteModal(existing.id);
+              }
+              return;
+            }
+            document.getElementById('new-tote-code').value = cleaned;
+            refreshNewToteQrPreview();
+            statusEl.textContent = `Captured sticker ID: ${cleaned}. Enter a tote name and save.`;
+            document.getElementById('new-tote-name').focus();
+          },
+          () => {}
+        );
+        state.modalScannerRunning = true;
+        btnEl.textContent = 'Stop Scan';
+        statusEl.textContent = 'Point camera at your existing QR sticker...';
+      } catch (err) {
+        statusEl.textContent = 'Camera unavailable here. You can still type or paste the sticker code into the box above.';
+      }
+    }
+
+    async function stopModalStickerScanner() {
+      const btnEl = document.getElementById('modal-scan-sticker-btn');
+      if (state.modalQrCode && state.modalScannerRunning) {
+        try {
+          await state.modalQrCode.stop();
+          await state.modalQrCode.clear();
+        } catch (e) {}
+      }
+      state.modalScannerRunning = false;
+      if (btnEl) btnEl.textContent = 'Scan Sticker';
+    }
+
+    async function createTote() {
+      let code = (document.getElementById('new-tote-code').value || '').trim().toUpperCase();
+      if (!code) {
+        code = generateUniqueToteCode();
+      }
+      const name = (document.getElementById('new-tote-name').value || '').trim();
+      const location = (document.getElementById('new-tote-location').value || '').trim() || 'General';
+      const size = (document.getElementById('new-tote-size').value || '').trim() || 'Tote';
+      if (!name) {
+        alert('Please enter a Tote Name.');
+        document.getElementById('new-tote-name').focus();
+        return;
+      }
+
+      const newTote = { id: 'tote-' + Date.now(), code, name, location, size, items: [] };
+      state.totes.unshift(newTote);
+      state.selectedPrintIds.push(newTote.id);
+      saveState();
+      await closeNewToteModal();
+      renderTotes();
+      openToteModal(newTote.id);
+    }
+
+    /* QR SCANNER (HD FULL-FRAME + NATIVE VISION BARCODE DETECTOR) */
+    function renderQuickJump() {
+      const container = document.getElementById('quick-jump-list');
+      container.innerHTML = state.totes.map(t => `
+        <button onclick="openToteModal('${t.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-xs font-mono font-semibold text-slate-700 transition">
+          ${escapeHtml(t.code)} — ${escapeHtml(t.name)}
+        </button>
+      `).join('');
+    }
+
+    async function toggleScanner() {
+      if (state.scannerRunning) {
+        await stopScanner();
+      } else {
+        await startScanner();
+      }
+    }
+
+    async function startScanner() {
+      const statusEl = document.getElementById('scan-status');
+      const btnEl = document.getElementById('toggle-scanner-btn');
+      if (typeof Html5Qrcode === 'undefined') {
+        statusEl.textContent = 'QR library unavailable offline.';
+        return;
+      }
+
+      try {
+        state.html5QrCode = new Html5Qrcode('qr-reader', { useBarCodeDetectorIfSupported: true, verbose: false });
+        await state.html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 15, videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } },
+          (decodedText) => {
+            const cleaned = normalizeScannedCode(decodedText);
+            const found = state.totes.find(t => t.code.toUpperCase() === cleaned);
+            stopScanner();
+            if (found) {
+              openToteModal(found.id);
+            } else {
+              statusEl.textContent = `Scanned "${decodedText}", but no matching tote code was found.`;
+            }
+          },
+          () => {}
+        );
+        state.scannerRunning = true;
+        btnEl.textContent = 'Stop Camera';
+        statusEl.textContent = 'Scanning full frame in HD... hold label 5–8 inches away.';
+      } catch (err) {
+        statusEl.textContent = 'Camera blocked or unavailable. Use Quick Open below.';
+      }
+    }
+
+    async function stopScanner() {
+      const btnEl = document.getElementById('toggle-scanner-btn');
+      if (state.html5QrCode && state.scannerRunning) {
+        try {
+          await state.html5QrCode.stop();
+          await state.html5QrCode.clear();
+        } catch (e) {}
+      }
+      state.scannerRunning = false;
+      btnEl.textContent = 'Start Camera';
+    }
+
+    /* PRINT LABELS & PHOMEMO D30 12x40mm GENERATOR */
+    function renderPrintCheckboxes() {
+      const box = document.getElementById('print-tote-checkboxes');
+      box.innerHTML = state.totes.map(t => {
+        const checked = state.selectedPrintIds.includes(t.id);
+        return `<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs cursor-pointer ${
+          checked ? 'bg-blue-50 border-blue-300 text-blue-800 font-semibold' : 'bg-white border-slate-200 text-slate-600'
+        }">
+          <input type="checkbox" ${checked ? 'checked' : ''} onchange="togglePrintTote('${t.id}')" class="rounded" />
+          <span class="font-mono">${escapeHtml(t.code)}</span>
+        </label>`;
+      }).join('');
+    }
+
+    function togglePrintTote(toteId) {
+      if (state.selectedPrintIds.includes(toteId)) {
+        state.selectedPrintIds = state.selectedPrintIds.filter(id => id !== toteId);
+      } else {
+        state.selectedPrintIds.push(toteId);
+      }
+      renderPrintCheckboxes();
+      renderPrintSheet();
+    }
+
+    function selectAllPrintTotes(selectAll) {
+      state.selectedPrintIds = selectAll ? state.totes.map(t => t.id) : [];
+      renderPrintCheckboxes();
+      renderPrintSheet();
+    }
+
+    function renderPrintSheet() {
+      const sizeKey = document.getElementById('label-size-select').value;
+      const grid = document.getElementById('print-labels-grid');
+      const selected = state.totes.filter(t => state.selectedPrintIds.includes(t.id));
+      if (!selected.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-slate-400">Select at least one tote above to preview labels.</div>`;
+        return;
+      }
+
+      const sizeClass = {
+        d30_12x40: 'h-24',
+        avery_5163: 'h-32',
+        thermal_225x125: 'h-28',
+        square_3x3: 'h-40'
+      }[sizeKey] || 'h-28';
+
+      grid.innerHTML = selected.map(t => `
+        <div class="border border-slate-300 rounded-xl p-3 flex items-center justify-between gap-3 bg-white ${sizeClass}">
+          <div class="min-w-0">
+            <div class="text-sm font-mono font-extrabold text-slate-900">${escapeHtml(t.code)}</div>
+            <div class="text-xs font-bold text-slate-800 truncate">${escapeHtml(t.name)}</div>
+            <div class="text-[11px] text-slate-500 truncate">${escapeHtml(t.location || '')} • ${escapeHtml(t.size || '')}</div>
+          </div>
+          <div id="print-qr-${t.id}" class="shrink-0 bg-white p-1"></div>
+        </div>
+      `).join('');
+
+      selected.forEach(t => {
+        const el = document.getElementById(`print-qr-${t.id}`);
+        if (el && typeof QRCode !== 'undefined') {
+          new QRCode(el, {
+            text: t.code,
+            width: sizeKey === 'd30_12x40' ? 56 : 72,
+            height: sizeKey === 'd30_12x40' ? 56 : 72,
+            correctLevel: QRCode.CorrectLevel.L
+          });
+        }
+      });
+    }
+
+    function renderSharpQrCanvas(text, targetSize) {
+      const tempDiv = document.createElement('div');
+      tempDiv.style.position = 'fixed';
+      tempDiv.style.left = '-9999px';
+      document.body.appendChild(tempDiv);
+
+      const qr = new QRCode(tempDiv, {
+        text,
+        width: targetSize,
+        height: targetSize,
+        colorDark: '#000000',
+        colorLight: '#FFFFFF',
+        correctLevel: QRCode.CorrectLevel.L
+      });
+
+      const out = document.createElement('canvas');
+      out.width = targetSize;
+      out.height = targetSize;
+      const ctx = out.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, targetSize, targetSize);
+
+      const model = qr && qr._oQRCode;
+      if (model && typeof model.getModuleCount === 'function') {
+        const count = model.getModuleCount();
+        const cell = Math.floor(targetSize / count);
+        const offset = Math.floor((targetSize - cell * count) / 2);
+        ctx.fillStyle = '#000000';
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (model.isDark(r, c)) {
+              ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+            }
+          }
+        }
+      } else {
+        const srcCanvas = tempDiv.querySelector('canvas');
+        if (srcCanvas) {
+          ctx.drawImage(srcCanvas, 0, 0, targetSize, targetSize);
+        }
+      }
+
+      document.body.removeChild(tempDiv);
+      return out;
+    }
+
+    function buildD30LabelCanvas(tote) {
+      const width = 280;
+      const height = 96;
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, width, height);
+
+      const qrCanvas = renderSharpQrCanvas(tote.code, 84);
+      ctx.drawImage(qrCanvas, 186, 6, 84, 84);
+
+      ctx.fillStyle = '#000000';
+      ctx.textBaseline = 'top';
+      ctx.font = '900 32px sans-serif';
+      ctx.fillText(tote.code, 6, 4, 174);
+      ctx.font = '700 22px sans-serif';
+      ctx.fillText(tote.location || '', 6, 40, 174);
+      ctx.font = '600 18px sans-serif';
+      ctx.fillText(tote.name || '', 6, 68, 174);
+      return canvas;
+    }
+
+    function downloadActiveTotePng() {
+      const tote = state.totes.find(t => t.id === state.activeToteId);
+      if (!tote) return;
+      const canvas = buildD30LabelCanvas(tote);
+      const dataUrl = canvas.toDataURL('image/png');
+      state.exportedPngDataUrl = dataUrl;
+      state.exportedPngFilename = `${tote.code}_12x40mm.png`;
+      const imgEl = document.getElementById('png-export-preview-img');
+      imgEl.src = dataUrl;
+      document.getElementById('png-export-modal').classList.remove('hidden');
+    }
+
+    function closePngExportModal() {
+      document.getElementById('png-export-modal').classList.add('hidden');
+    }
+
+    async function shareExportedPng() {
+      if (!state.exportedPngDataUrl) return;
+      try {
+        const res = await fetch(state.exportedPngDataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], state.exportedPngFilename, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: state.exportedPngFilename });
+          return;
+        }
+      } catch (e) {}
+      const link = document.createElement('a');
+      link.download = state.exportedPngFilename;
+      link.href = state.exportedPngDataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function updateBleUi(connected, labelText) {
+      const dot = document.getElementById('ble-status-dot');
+      const label = document.getElementById('ble-status-label');
+      if (connected) {
+        dot.classList.remove('bg-slate-400');
+        dot.classList.add('bg-emerald-500');
+        label.textContent = labelText || 'D30 Ready';
+      } else {
+        dot.classList.remove('bg-emerald-500');
+        dot.classList.add('bg-slate-400');
+        label.textContent = labelText || 'Connect D30';
+      }
+    }
+
+    async function toggleBleConnection() {
+      if (state.bleDevice && state.bleDevice.gatt && state.bleDevice.gatt.connected) {
+        state.bleDevice.gatt.disconnect();
+        state.bleCharacteristic = null;
+        updateBleUi(false, 'Connect D30');
+        return;
+      }
+      if (!navigator.bluetooth) {
+        alert('Web Bluetooth is not available here. Open ToteVault in Bluefy on iOS to pair with the D30, or tap "Save PNG" for Print Master.');
+        return;
+      }
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [
+            '0000ff00-0000-1000-8000-00805f9b34fb',
+            '0000ae00-0000-1000-8000-00805f9b34fb',
+            'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+            '49535343-fe7d-4ae5-8fa9-9fafd205e455'
+          ]
+        });
+        state.bleDevice = device;
+        device.addEventListener('gattserverdisconnected', () => {
+          state.bleCharacteristic = null;
+          updateBleUi(false, 'Connect D30');
+        });
+        const server = await device.gatt.connect();
+        const services = await server.getPrimaryServices();
+        let writableChar = null;
+        for (const svc of services) {
+          const chars = await svc.getCharacteristics();
+          for (const ch of chars) {
+            if (ch.uuid.toLowerCase().startsWith('0000ff02') && (ch.properties.writeWithoutResponse || ch.properties.write)) {
+              writableChar = ch;
+              break;
+            }
+          }
+          if (writableChar) break;
+        }
+        if (!writableChar) {
+          for (const svc of services) {
+            const chars = await svc.getCharacteristics();
+            for (const ch of chars) {
+              if (ch.properties.writeWithoutResponse || ch.properties.write) {
+                writableChar = ch;
+                break;
+              }
+            }
+            if (writableChar) break;
+          }
+        }
+        if (!writableChar) {
+          throw new Error('No writable Bluetooth characteristic found.');
+        }
+        state.bleCharacteristic = writableChar;
+        updateBleUi(true, device.name ? device.name.slice(0, 12) : 'D30 Connected');
+      } catch (err) {
+        alert('Bluetooth connection note: ' + (err.message || err));
+      }
+    }
+
+    function canvasToRasterBytes(canvas) {
+      const ctx = canvas.getContext('2d');
+      const { width, height, data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const bytesPerRow = Math.ceil(width / 8);
+      const raster = new Uint8Array(bytesPerRow * height);
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const idx = (y * width + x) * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          if (lum < 128) {
+            raster[y * bytesPerRow + (x >> 3)] |= (0x80 >> (x & 7));
+          }
+        }
+      }
+      return { raster, bytesPerRow, height };
+    }
+
+    function rotateCanvasClockwise(sourceCanvas) {
+      const rotated = document.createElement('canvas');
+      rotated.width = sourceCanvas.height;
+      rotated.height = sourceCanvas.width;
+      const ctx = rotated.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, rotated.width, rotated.height);
+      ctx.translate(rotated.width, 0);
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(sourceCanvas, 0, 0);
+      return rotated;
+    }
+
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+    async function sendChunks(char, dataBytes, chunkSize = 60, delayMs = 45) {
+      for (let i = 0; i < dataBytes.length; i += chunkSize) {
+        const slice = dataBytes.slice(i, i + chunkSize);
+        if (char.properties.write) {
+          await char.writeValue(slice);
+        } else {
+          await char.writeValueWithoutResponse(slice);
+        }
+        await sleep(delayMs);
+      }
+    }
+
+    async function printActiveToteToD30() {
+      const tote = state.totes.find(t => t.id === state.activeToteId);
+      if (!tote) return;
+      if (!state.bleCharacteristic) {
+        alert('D30 is not connected yet. Tap "Connect D30" in Bluefy first—or tap "Save PNG" to print through Print Master.');
+        return;
+      }
+      const btn = document.getElementById('print-d30-btn');
+      const modalStatus = document.getElementById('modal-print-status');
+      if (btn) btn.disabled = true;
+      if (modalStatus) {
+        modalStatus.textContent = `Sending ${tote.code} to Phomemo D30...`;
+        modalStatus.classList.remove('hidden');
+      }
+      try {
+        const horizontalCanvas = buildD30LabelCanvas(tote);
+        const printCanvas = rotateCanvasClockwise(horizontalCanvas);
+        const { raster, bytesPerRow, height } = canvasToRasterBytes(printCanvas);
+        const initCmd = new Uint8Array([0x1b, 0x40]);
+        const densityCmd = new Uint8Array([0x1f, 0x11, 0x02, 0x04, 0x1f, 0x11, 0x37, 0x03]);
+        const headerCmd = new Uint8Array([
+          0x1d, 0x76, 0x30, 0x00,
+          bytesPerRow & 0xff, (bytesPerRow >> 8) & 0xff,
+          height & 0xff, (height >> 8) & 0xff
+        ]);
+        const feedCmd = new Uint8Array([0x1f, 0x11, 0x08]);
+
+        await sendChunks(state.bleCharacteristic, initCmd, 20, 60);
+        await sleep(80);
+        await sendChunks(state.bleCharacteristic, densityCmd, 20, 60);
+        await sleep(80);
+        await sendChunks(state.bleCharacteristic, headerCmd, 20, 60);
+        await sleep(60);
+        await sendChunks(state.bleCharacteristic, raster, 60, 45);
+        await sleep(100);
+        await sendChunks(state.bleCharacteristic, feedCmd, 20, 60);
+
+        const msg = `Printed ${tote.code} (${bytesPerRow}B × ${height}L) cleanly.`;
+        if (modalStatus) modalStatus.textContent = msg;
+        const logEl = document.getElementById('d30-print-log');
+        if (logEl) {
+          logEl.textContent = msg;
+          logEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        const errMsg = 'Print failed: ' + (err.message || err);
+        if (modalStatus) modalStatus.textContent = errMsg;
+        alert(errMsg + '. You can still tap "Save PNG" and print via Print Master.');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function openBackupModal() {
+      document.getElementById('backup-modal').classList.remove('hidden');
+    }
+
+    function closeBackupModal() {
+      document.getElementById('backup-modal').classList.add('hidden');
+    }
+
+    async function exportBackupJson() {
+      const filename = `totevault-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      const payload = JSON.stringify({ exportedAt: new Date().toISOString(), totes: state.totes }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+
+      const textWrap = document.getElementById('backup-text-wrap');
+      const textarea = document.getElementById('backup-json-textarea');
+      const statusEl = document.getElementById('backup-export-status');
+      if (textarea) textarea.value = payload;
+      if (textWrap) textWrap.classList.remove('hidden');
+      if (statusEl) statusEl.textContent = `Prepared ${filename}. Use Share/Save or Copy JSON below.`;
+
+      try {
+        const file = new File([blob], filename, { type: 'application/json' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename });
+          if (statusEl) statusEl.textContent = `Shared ${filename}.`;
+          return;
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+
+      try {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (e) {}
+    }
+
+    async function copyBackupJsonText() {
+      const textarea = document.getElementById('backup-json-textarea');
+      const statusEl = document.getElementById('backup-export-status');
+      const text = textarea ? textarea.value : '';
+      if (!text) return;
+
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          if (statusEl) statusEl.textContent = 'Backup JSON copied to clipboard!';
+          return;
+        }
+      } catch (e) {}
+
+      if (textarea) {
+        textarea.focus();
+        textarea.select();
+        textarea.setSelectionRange(0, textarea.value.length);
+        try {
+          document.execCommand('copy');
+          if (statusEl) statusEl.textContent = 'Backup JSON copied to clipboard!';
+        } catch (e) {
+          if (statusEl) statusEl.textContent = 'Select all in the box above and tap Copy.';
+        }
+      }
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.totes)) {
+            state.totes = parsed.totes;
+            state.selectedPrintIds = state.totes.map(t => t.id);
+            saveState();
+            renderTotes();
+            closeBackupModal();
+            alert('Backup restored!');
+          } else {
+            alert('Invalid backup file.');
+          }
+        } catch (err) {
+          alert('Could not read JSON file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetDemoData() {
+      if (!confirm('Reset totes back to the sample starter list?')) return;
+      state.totes = JSON.parse(JSON.stringify(DEFAULT_TOTES));
+      state.selectedPrintIds = state.totes.map(t => t.id);
+      saveState();
+      renderTotes();
+      closeBackupModal();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    loadState();
+    renderTotes();
+  </script>
+</body>
+</html>
