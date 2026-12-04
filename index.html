@@ -40,7 +40,7 @@
         </div>
         <div>
           <h1 class="text-base font-bold leading-tight tracking-tight">ToteVault</h1>
-          <p class="text-[11px] text-slate-500 leading-tight">DIY QR &amp; Photo Storage</p>
+          <p id="storage-badge" class="text-[11px] text-slate-500 leading-tight">DIY QR &amp; Photo Storage</p>
         </div>
       </div>
 
@@ -79,7 +79,7 @@
     <!-- VIEW 1: MY TOTES -->
     <section id="view-totes" class="space-y-4">
       <div class="relative">
-        <input id="search-input" type="text" oninput="renderTotes()" placeholder="Search totes, codes (D9AEP), locations, or items..." class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <input id="search-input" type="text" oninput="renderTotes()" placeholder="Search totes, codes (D9AEP), locations, items, or descriptions..." class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
         <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
         </svg>
@@ -163,21 +163,26 @@
     </section>
   </main>
   <!-- TOTE DETAIL MODAL / DRAWER -->
-  <div id="tote-modal" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-2xl rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-xl">
-      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-        <div>
-          <div class="flex items-center gap-2">
+  <div id="tote-modal" onclick="handleToteBackdropClick(event)" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div onclick="event.stopPropagation()" class="bg-white w-full max-w-2xl rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
             <span id="modal-tote-code" class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-mono text-xs font-bold"></span>
             <span id="modal-tote-location" class="text-xs text-slate-500"></span>
           </div>
-          <h2 id="modal-tote-name" class="text-base font-bold text-slate-900 mt-0.5"></h2>
+          <h2 id="modal-tote-name" class="text-base font-bold text-slate-900 mt-0.5 truncate"></h2>
         </div>
-        <button onclick="closeToteModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="closeToteModal()" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+            Close
+          </button>
+          <button type="button" onclick="closeToteModal()" title="Close modal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       <div class="p-4 overflow-y-auto space-y-4 flex-1">
@@ -206,34 +211,71 @@
         </div>
 
         <div class="border border-slate-200 rounded-xl p-3 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600" id="modal-items-count">Items Inside (0)</h3>
-            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer transition">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600" id="modal-items-count">Items Inside (0)</h3>
+              <p class="text-[11px] text-slate-500">Snap photos back-to-back now—tap any item card later to add descriptions.</p>
+            </div>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer transition shrink-0">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
-              <span>Add Item / Snap Photo</span>
+              <span>Snap Photo</span>
               <input id="item-photo-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected(event)" />
             </label>
           </div>
           <div class="flex gap-2">
-            <input id="new-item-name" type="text" placeholder="Item name or note (optional)" class="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input id="new-item-name" type="text" placeholder="Optional title or quick note before snapping/adding..." class="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
             <button onclick="addTextOnlyItem()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
               + Note
             </button>
           </div>
-          <p id="photo-preview-note" class="text-[11px] text-slate-500 hidden"></p>
+          <p id="photo-preview-note" class="text-[11px] text-emerald-700 font-medium hidden"></p>
         </div>
 
         <div id="modal-items-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+      </div>
+
+      <div class="px-4 py-2.5 border-t border-slate-100 bg-slate-50 flex items-center justify-between no-print">
+        <span class="text-[11px] text-slate-500">Tap outside or Close to return</span>
+        <button type="button" onclick="closeToteModal()" class="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ITEM DESCRIPTION & EDIT MODAL -->
+  <div id="item-detail-modal" onclick="closeItemDetailModal()" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white w-full max-w-md rounded-2xl p-5 space-y-3.5 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Item Details &amp; Description</h3>
+        <button type="button" onclick="closeItemDetailModal()" class="text-slate-400 hover:text-slate-700 text-sm font-bold px-2 py-1">✕</button>
+      </div>
+      <div id="item-detail-photo-wrap" class="hidden rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+        <img id="item-detail-photo" src="" alt="Item photo" class="w-full max-h-56 object-contain bg-slate-950/5" />
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Item Title</label>
+          <input id="item-detail-title" type="text" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Description / Notes (Added Later)</label>
+          <textarea id="item-detail-desc" rows="4" placeholder="Add model numbers, condition, quantities, or notes..." class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeItemDetailModal()" class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold">Cancel</button>
+        <button type="button" onclick="saveItemDetail()" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">Save Description</button>
       </div>
     </div>
   </div>
 
   <!-- PNG EXPORT PREVIEW MODAL -->
-  <div id="png-export-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-xl">
+  <div id="png-export-modal" onclick="closePngExportModal()" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
         <h3 class="text-sm font-bold text-slate-900">12×40mm Label Image</h3>
         <button onclick="closePngExportModal()" class="text-slate-400 hover:text-slate-700">✕</button>
@@ -256,8 +298,8 @@
   </div>
 
   <!-- NEW TOTE MODAL -->
-  <div id="new-tote-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-4 shadow-xl max-h-[92vh] overflow-y-auto">
+  <div id="new-tote-modal" onclick="closeNewToteModal()" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white w-full max-w-md rounded-2xl p-5 space-y-4 shadow-xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-bold">Create New Tote</h2>
         <button onclick="closeNewToteModal()" class="text-slate-400 hover:text-slate-700">✕</button>
@@ -313,14 +355,14 @@
   </div>
 
   <!-- BACKUP / RESTORE MODAL -->
-  <div id="backup-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+  <div id="backup-modal" onclick="closeBackupModal()" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white w-full max-w-md rounded-2xl p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-bold">Backup &amp; Restore</h2>
         <button onclick="closeBackupModal()" class="text-slate-400 hover:text-slate-700">✕</button>
       </div>
       <p class="text-xs text-slate-600 leading-relaxed">
-        Export your totes, item notes, and compressed photos as a JSON backup file so you never lose your catalog.
+        Export your totes, item descriptions, and compressed photos as a JSON backup file so you never lose your catalog.
       </p>
       <div class="flex flex-wrap gap-2">
         <button onclick="exportBackupJson()" class="flex-1 py-2 px-3 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">
@@ -332,7 +374,6 @@
         </label>
       </div>
 
-      <!-- Manual Copy/Paste Fallback for Bluefy -->
       <div id="backup-text-wrap" class="hidden space-y-1.5">
         <div class="flex items-center justify-between">
           <span class="text-[11px] font-semibold text-slate-600">Backup JSON (Manual Copy)</span>
@@ -350,9 +391,12 @@
       </div>
     </div>
   </div>
-
   <script>
     const STORAGE_KEY = 'totevault_v1_data';
+    const IDB_NAME = 'ToteVaultDB';
+    const IDB_STORE = 'vault';
+    const IDB_KEY = 'state';
+
     const DEFAULT_TOTES = [
       {
         id: 'tote-d9aep',
@@ -361,9 +405,9 @@
         location: 'Shed 1',
         size: '27 Gallon Tote',
         items: [
-          { id: 'i1', title: 'Insulated Bibs', photo: null, addedAt: '2026-10-12' },
-          { id: 'i2', title: 'Wool Base Layers', photo: null, addedAt: '2026-10-12' },
-          { id: 'i3', title: 'Gloves & Beanies', photo: null, addedAt: '2026-10-12' }
+          { id: 'i1', title: 'Insulated Bibs', description: '', photo: null, addedAt: '2026-10-12' },
+          { id: 'i2', title: 'Wool Base Layers', description: '', photo: null, addedAt: '2026-10-12' },
+          { id: 'i3', title: 'Gloves & Beanies', description: '', photo: null, addedAt: '2026-10-12' }
         ]
       },
       {
@@ -373,7 +417,7 @@
         location: 'Shed 1',
         size: '27 Gallon Tote',
         items: [
-          { id: 'i4', title: 'Headlamps & Batteries', photo: null, addedAt: '2026-09-20' }
+          { id: 'i4', title: 'Headlamps & Batteries', description: '', photo: null, addedAt: '2026-09-20' }
         ]
       },
       { id: 'tote-8wvye', code: '8WVYE', name: 'Hunting Main', location: 'Shed 1', size: '27 Gallon Tote', items: [] },
@@ -385,6 +429,7 @@
       totes: [],
       selectedLocation: 'All',
       activeToteId: null,
+      editingItemIndex: null,
       selectedPrintIds: [],
       html5QrCode: null,
       scannerRunning: false,
@@ -393,35 +438,127 @@
       bleDevice: null,
       bleCharacteristic: null,
       exportedPngDataUrl: null,
-      exportedPngFilename: 'label.png'
+      exportedPngFilename: 'label.png',
+      storageMode: 'IndexedDB'
     };
 
-    function loadState() {
+    function openVaultDb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('IndexedDB unavailable'));
+          return;
+        }
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbGetVault() {
+      const db = await openVaultDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbSetVault(payload) {
+      const db = await openVaultDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(payload, IDB_KEY);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function updateStorageBadge(modeText) {
+      state.storageMode = modeText;
+      const el = document.getElementById('storage-badge');
+      if (el) el.textContent = `DIY QR & Photo Storage • ${modeText}`;
+    }
+
+    function normalizeTotes(totes) {
+      return (totes || []).map(t => ({
+        ...t,
+        items: (t.items || []).map(item => ({
+          description: '',
+          ...item
+        }))
+      }));
+    }
+
+    async function loadState() {
+      try {
+        const idbData = await idbGetVault();
+        if (idbData && Array.isArray(idbData.totes) && idbData.totes.length) {
+          state.totes = normalizeTotes(idbData.totes);
+          state.selectedPrintIds = state.totes.map(t => t.id);
+          updateStorageBadge('IndexedDB');
+          renderTotes();
+          return;
+        }
+      } catch (e) {
+        console.warn('IndexedDB read fallback:', e);
+      }
+
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed.totes) && parsed.totes.length) {
-            state.totes = parsed.totes;
+            state.totes = normalizeTotes(parsed.totes);
             state.selectedPrintIds = state.totes.map(t => t.id);
+            await saveState();
+            renderTotes();
             return;
           }
         }
       } catch (e) {
-        console.warn('Failed reading storage:', e);
+        console.warn('localStorage read fallback:', e);
       }
-      state.totes = JSON.parse(JSON.stringify(DEFAULT_TOTES));
+
+      state.totes = normalizeTotes(JSON.parse(JSON.stringify(DEFAULT_TOTES)));
       state.selectedPrintIds = state.totes.map(t => t.id);
-      saveState();
+      await saveState();
+      renderTotes();
     }
 
-    function saveState() {
+    async function saveState() {
+      const payload = { totes: state.totes, updatedAt: new Date().toISOString() };
+      try {
+        await idbSetVault(payload);
+        updateStorageBadge('IndexedDB');
+        try {
+          const lightPayload = {
+            totes: state.totes.map(t => ({
+              ...t,
+              items: (t.items || []).map(i => ({ ...i, photo: null }))
+            }))
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(lightPayload));
+        } catch (lsErr) {}
+        return;
+      } catch (idbErr) {
+        console.warn('IndexedDB write failed, falling back to localStorage:', idbErr);
+      }
+
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ totes: state.totes }));
+        updateStorageBadge('LocalStorage');
       } catch (e) {
-        alert('Storage full! Try removing a few large photos or exporting a JSON backup.');
+        alert('Storage limit reached! Please export a JSON backup right away.');
       }
     }
+
     function switchTab(tabName) {
       ['totes', 'scan', 'print'].forEach(name => {
         document.getElementById(`view-${name}`).classList.toggle('hidden', name !== tabName);
@@ -434,12 +571,8 @@
           btn.classList.add('border-transparent', 'text-slate-500');
         }
       });
-      if (tabName !== 'scan' && state.scannerRunning) {
-        stopScanner();
-      }
-      if (tabName === 'scan') {
-        renderQuickJump();
-      }
+      if (tabName !== 'scan' && state.scannerRunning) stopScanner();
+      if (tabName === 'scan') renderQuickJump();
       if (tabName === 'print') {
         renderPrintCheckboxes();
         renderPrintSheet();
@@ -454,7 +587,7 @@
         const active = state.selectedLocation === loc;
         return `<button onclick="setLocationFilter('${loc.replace(/'/g, "\\'")}')" class="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition ${
           active ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
-        }">${loc}</button>`;
+        }">${escapeHtml(loc)}</button>`;
       }).join('');
 
       const filtered = state.totes.filter(tote => {
@@ -463,7 +596,9 @@
         if (!query) return true;
         const inTote = [tote.code, tote.name, tote.location, tote.size]
           .filter(Boolean).join(' ').toLowerCase().includes(query);
-        const inItems = (tote.items || []).some(item => (item.title || '').toLowerCase().includes(query));
+        const inItems = (tote.items || []).some(item =>
+          `${item.title || ''} ${item.description || ''}`.toLowerCase().includes(query)
+        );
         return inTote || inItems;
       });
 
@@ -476,14 +611,18 @@
       }
 
       listEl.innerHTML = filtered.map(tote => {
-        const itemCount = (tote.items || []).length;
+        const items = tote.items || [];
+        const undescribedCount = items.filter(i => i.photo && !(i.description || '').trim()).length;
         const matchingItems = query
-          ? (tote.items || []).filter(i => (i.title || '').toLowerCase().includes(query))
+          ? items.filter(i => `${i.title || ''} ${i.description || ''}`.toLowerCase().includes(query))
           : [];
         const badgesHtml = matchingItems.length
           ? `<div class="flex flex-wrap gap-1 mt-2">
               ${matchingItems.map(i => `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-medium">Match: ${escapeHtml(i.title)}</span>`).join('')}
             </div>`
+          : '';
+        const pendingBadge = undescribedCount > 0
+          ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">${undescribedCount} need description</span>`
           : '';
 
         return `<div onclick="openToteModal('${tote.id}')" class="bg-white rounded-2xl border border-slate-200 p-4 label-card-shadow hover:border-blue-300 cursor-pointer transition flex items-center justify-between gap-3">
@@ -491,9 +630,10 @@
             <div class="flex items-center gap-2 flex-wrap">
               <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-xs font-bold">${escapeHtml(tote.code)}</span>
               <span class="text-xs font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">${escapeHtml(tote.location || 'Unassigned')}</span>
+              ${pendingBadge}
             </div>
             <h3 class="text-sm font-bold text-slate-900 mt-1.5 truncate">${escapeHtml(tote.name)}</h3>
-            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(tote.size || 'Container')} • ${itemCount} ${itemCount === 1 ? 'item' : 'items'}</p>
+            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(tote.size || 'Container')} • ${items.length} ${items.length === 1 ? 'item' : 'items'}</p>
             ${badgesHtml}
           </div>
           <div id="list-qr-${tote.id}" class="bg-white p-1 rounded border border-slate-100 shrink-0"></div>
@@ -511,6 +651,12 @@
     function setLocationFilter(loc) {
       state.selectedLocation = loc;
       renderTotes();
+    }
+
+    function handleToteBackdropClick(event) {
+      if (event.target && event.target.id === 'tote-modal') {
+        closeToteModal();
+      }
     }
 
     function openToteModal(toteId) {
@@ -546,58 +692,90 @@
       const grid = document.getElementById('modal-items-grid');
       if (!items.length) {
         grid.innerHTML = `<div class="col-span-full text-center py-6 text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
-          No items logged yet. Tap <strong>Add Item / Snap Photo</strong> to start cataloging.
+          No items logged yet. Tap <strong>Snap Photo</strong> to capture items back-to-back.
         </div>`;
         return;
       }
 
-      grid.innerHTML = items.map((item, idx) => `
-        <div class="border border-slate-200 rounded-xl overflow-hidden bg-white flex flex-col">
+      grid.innerHTML = items.map((item, idx) => {
+        const desc = (item.description || '').trim();
+        return `
+        <div onclick="openItemDetailModal(${idx})" class="border border-slate-200 rounded-xl overflow-hidden bg-white flex flex-col cursor-pointer hover:border-blue-300 transition">
           ${item.photo
             ? `<div class="relative">
                 <img src="${item.photo}" alt="${escapeHtml(item.title)}" class="w-full h-28 object-cover bg-slate-100" />
-                <button type="button" onclick="removeItemPhoto(${idx})" class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[10px] font-medium hover:bg-slate-900">
+                <button type="button" onclick="event.stopPropagation(); removeItemPhoto(${idx})" class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[10px] font-medium hover:bg-slate-900">
                   Remove Photo
                 </button>
               </div>`
             : `<div class="w-full h-24 bg-slate-100 flex items-center justify-center text-[11px] text-slate-400">No Photo</div>`
           }
-          <div class="p-2 flex items-start justify-between gap-1 flex-1">
-            <span class="text-xs font-medium text-slate-800 break-words">${escapeHtml(item.title || 'Item')}</span>
-            <div class="flex items-center gap-0.5 shrink-0">
-              <button type="button" onclick="editItemTitle(${idx})" title="Rename" class="text-slate-400 hover:text-blue-600 text-xs px-1">✎</button>
-              <button type="button" onclick="deleteItem(${idx})" title="Delete Item" class="text-slate-400 hover:text-red-600 text-xs px-1">✕</button>
+          <div class="p-2 flex flex-col gap-1 flex-1">
+            <div class="flex items-start justify-between gap-1">
+              <span class="text-xs font-semibold text-slate-800 break-words">${escapeHtml(item.title || 'Item')}</span>
+              <button type="button" onclick="event.stopPropagation(); deleteItem(${idx})" title="Delete Item" class="text-slate-400 hover:text-red-600 text-xs px-1 shrink-0">✕</button>
+            </div>
+            ${desc
+              ? `<p class="text-[11px] text-slate-600 line-clamp-2 break-words">${escapeHtml(desc)}</p>`
+              : `<span class="inline-block w-fit px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-medium">Add description</span>`
+            }
+            <div class="pt-1 mt-auto">
+              <span class="text-[11px] font-semibold text-blue-600">Describe / Edit</span>
             </div>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
-    function editItemTitle(index) {
+    function openItemDetailModal(index) {
       const tote = state.totes.find(t => t.id === state.activeToteId);
       if (!tote || !tote.items || !tote.items[index]) return;
-      const current = tote.items[index].title || '';
-      const updated = prompt('Edit item name or note:', current);
-      if (updated === null) return;
-      const trimmed = updated.trim();
-      if (!trimmed) return;
-      tote.items[index].title = trimmed;
-      saveState();
-      renderModalItems(tote);
-      renderTotes();
+      state.editingItemIndex = index;
+      const item = tote.items[index];
+      document.getElementById('item-detail-title').value = item.title || '';
+      document.getElementById('item-detail-desc').value = item.description || '';
+      const photoWrap = document.getElementById('item-detail-photo-wrap');
+      const photoImg = document.getElementById('item-detail-photo');
+      if (item.photo) {
+        photoImg.src = item.photo;
+        photoWrap.classList.remove('hidden');
+      } else {
+        photoImg.src = '';
+        photoWrap.classList.add('hidden');
+      }
+      document.getElementById('item-detail-modal').classList.remove('hidden');
     }
 
-    function removeItemPhoto(index) {
+    function closeItemDetailModal() {
+      state.editingItemIndex = null;
+      document.getElementById('item-detail-modal').classList.add('hidden');
+    }
+
+    async function saveItemDetail() {
+      const tote = state.totes.find(t => t.id === state.activeToteId);
+      if (!tote || state.editingItemIndex === null || !tote.items[state.editingItemIndex]) return;
+      const newTitle = (document.getElementById('item-detail-title').value || '').trim();
+      const newDesc = (document.getElementById('item-detail-desc').value || '').trim();
+      if (newTitle) tote.items[state.editingItemIndex].title = newTitle;
+      tote.items[state.editingItemIndex].description = newDesc;
+      await saveState();
+      renderModalItems(tote);
+      renderTotes();
+      closeItemDetailModal();
+    }
+
+    async function removeItemPhoto(index) {
       const tote = state.totes.find(t => t.id === state.activeToteId);
       if (!tote || !tote.items || !tote.items[index]) return;
       const label = tote.items[index].title || 'this item';
       if (!confirm(`Remove the photo from "${label}"? The item note will stay.`)) return;
       tote.items[index].photo = null;
-      saveState();
+      await saveState();
       renderModalItems(tote);
     }
 
-    function addTextOnlyItem() {
+    async function addTextOnlyItem() {
       const tote = state.totes.find(t => t.id === state.activeToteId);
       if (!tote) return;
       const titleInput = document.getElementById('new-item-name');
@@ -610,11 +788,12 @@
       tote.items.unshift({
         id: 'item-' + Date.now(),
         title,
+        description: '',
         photo: null,
         addedAt: new Date().toISOString().slice(0, 10)
       });
       titleInput.value = '';
-      saveState();
+      await saveState();
       renderModalItems(tote);
       renderTotes();
     }
@@ -626,13 +805,13 @@
       if (!tote) return;
 
       const noteEl = document.getElementById('photo-preview-note');
-      noteEl.textContent = 'Compressing photo...';
+      noteEl.textContent = 'Saving photo...';
       noteEl.classList.remove('hidden');
 
       const reader = new FileReader();
       reader.onload = function (e) {
         const img = new Image();
-        img.onload = function () {
+        img.onload = async function () {
           const maxDim = 720;
           let w = img.width;
           let h = img.height;
@@ -655,13 +834,14 @@
           tote.items.unshift({
             id: 'item-' + Date.now(),
             title: customTitle || `Photo Item #${tote.items.length + 1}`,
+            description: '',
             photo: dataUrl,
             addedAt: new Date().toISOString().slice(0, 10)
           });
           document.getElementById('new-item-name').value = '';
           event.target.value = '';
-          noteEl.textContent = 'Photo added to tote!';
-          saveState();
+          noteEl.textContent = 'Saved! Ready for next photo—or tap any card later to describe.';
+          await saveState();
           renderModalItems(tote);
           renderTotes();
         };
@@ -670,28 +850,27 @@
       reader.readAsDataURL(file);
     }
 
-    function deleteItem(index) {
+    async function deleteItem(index) {
       const tote = state.totes.find(t => t.id === state.activeToteId);
       if (!tote || !tote.items || !tote.items[index]) return;
       const itemName = tote.items[index].title || 'this item';
       if (!confirm(`Delete "${itemName}" from ${tote.code}?`)) return;
       tote.items.splice(index, 1);
-      saveState();
+      await saveState();
       renderModalItems(tote);
       renderTotes();
     }
 
-    function deleteActiveTote() {
+    async function deleteActiveTote() {
       const tote = state.totes.find(t => t.id === state.activeToteId);
       if (!tote) return;
       if (!confirm(`Delete tote ${tote.code} (${tote.name})?`)) return;
       state.totes = state.totes.filter(t => t.id !== tote.id);
       state.selectedPrintIds = state.selectedPrintIds.filter(id => id !== tote.id);
-      saveState();
+      await saveState();
       closeToteModal();
       renderTotes();
     }
-
     function generateUniqueToteCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       const existingCodes = new Set(state.totes.map(t => (t.code || '').toUpperCase()));
@@ -816,9 +995,7 @@
 
     async function createTote() {
       let code = (document.getElementById('new-tote-code').value || '').trim().toUpperCase();
-      if (!code) {
-        code = generateUniqueToteCode();
-      }
+      if (!code) code = generateUniqueToteCode();
       const name = (document.getElementById('new-tote-name').value || '').trim();
       const location = (document.getElementById('new-tote-location').value || '').trim() || 'General';
       const size = (document.getElementById('new-tote-size').value || '').trim() || 'Tote';
@@ -831,13 +1008,12 @@
       const newTote = { id: 'tote-' + Date.now(), code, name, location, size, items: [] };
       state.totes.unshift(newTote);
       state.selectedPrintIds.push(newTote.id);
-      saveState();
+      await saveState();
       await closeNewToteModal();
       renderTotes();
       openToteModal(newTote.id);
     }
 
-    /* QR SCANNER (HD FULL-FRAME + NATIVE VISION BARCODE DETECTOR) */
     function renderQuickJump() {
       const container = document.getElementById('quick-jump-list');
       container.innerHTML = state.totes.map(t => `
@@ -900,7 +1076,6 @@
       btnEl.textContent = 'Start Camera';
     }
 
-    /* PRINT LABELS & PHOMEMO D30 12x40mm GENERATOR */
     function renderPrintCheckboxes() {
       const box = document.getElementById('print-tote-checkboxes');
       box.innerHTML = state.totes.map(t => {
@@ -1096,11 +1271,11 @@
         state.bleDevice.gatt.disconnect();
         state.bleCharacteristic = null;
         updateBleUi(false, 'Connect D30');
-        return;
+        return false;
       }
       if (!navigator.bluetooth) {
         alert('Web Bluetooth is not available here. Open ToteVault in Bluefy on iOS to pair with the D30, or tap "Save PNG" for Print Master.');
-        return;
+        return false;
       }
       try {
         const device = await navigator.bluetooth.requestDevice({
@@ -1147,8 +1322,10 @@
         }
         state.bleCharacteristic = writableChar;
         updateBleUi(true, device.name ? device.name.slice(0, 12) : 'D30 Connected');
+        return true;
       } catch (err) {
         alert('Bluetooth connection note: ' + (err.message || err));
+        return false;
       }
     }
 
@@ -1201,8 +1378,8 @@
       const tote = state.totes.find(t => t.id === state.activeToteId);
       if (!tote) return;
       if (!state.bleCharacteristic) {
-        alert('D30 is not connected yet. Tap "Connect D30" in Bluefy first—or tap "Save PNG" to print through Print Master.');
-        return;
+        const paired = await toggleBleConnection();
+        if (!paired || !state.bleCharacteristic) return;
       }
       const btn = document.getElementById('print-d30-btn');
       const modalStatus = document.getElementById('modal-print-status');
@@ -1324,13 +1501,13 @@
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function (e) {
+      reader.onload = async function (e) {
         try {
           const parsed = JSON.parse(e.target.result);
           if (Array.isArray(parsed.totes)) {
-            state.totes = parsed.totes;
+            state.totes = normalizeTotes(parsed.totes);
             state.selectedPrintIds = state.totes.map(t => t.id);
-            saveState();
+            await saveState();
             renderTotes();
             closeBackupModal();
             alert('Backup restored!');
@@ -1344,11 +1521,11 @@
       reader.readAsText(file);
     }
 
-    function resetDemoData() {
+    async function resetDemoData() {
       if (!confirm('Reset totes back to the sample starter list?')) return;
-      state.totes = JSON.parse(JSON.stringify(DEFAULT_TOTES));
+      state.totes = normalizeTotes(JSON.parse(JSON.stringify(DEFAULT_TOTES)));
       state.selectedPrintIds = state.totes.map(t => t.id);
-      saveState();
+      await saveState();
       renderTotes();
       closeBackupModal();
     }
@@ -1362,7 +1539,6 @@
     }
 
     loadState();
-    renderTotes();
   </script>
 </body>
 </html>
