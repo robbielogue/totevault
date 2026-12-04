@@ -1,0 +1,17 @@
+{
+  "name": "ToteVault — DIY QR & Photo Storage",
+  "short_name": "ToteVault",
+  "start_url": "/totevault/",
+  "scope": "/totevault/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/totevault/IMG_0982.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
